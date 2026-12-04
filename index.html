@@ -13,40 +13,40 @@
 </head>
 <body>
 
-<header id="hero" class="hero" hidden>
-  <img id="logo" class="logo" src="logo.png" alt="Ruang Kendali" width="200" height="112">
+<header id="hero" class="hero" hidden role="img" aria-label="Simbara, maskot KPU"></header>
+
+<!-- Layar 1: masuk. Logo berada di pertemuan hero dan lembar putih. -->
+<section id="layar-masuk" class="lembar" aria-labelledby="judul-masuk" hidden>
+  <img class="logo-kpu" src="logo-kpu.png" alt="Logo Komisi Pemilihan Umum" width="88" height="97">
+  <p class="nama-instansi">KOMISI PEMILIHAN UMUM<br>KABUPATEN BULELENG</p>
+  <h2 id="judul-masuk" class="sembunyi">Masuk</h2>
+  <form id="form-masuk" autocomplete="off" novalidate>
+    <label for="isi-kode">Kode pimpinan</label>
+    <input id="isi-kode" name="kode" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required>
+    <label for="isi-pin">PIN (6 angka)</label>
+    <div class="medan-pin">
+      <input id="isi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
+      <button id="tombol-lihat-pin" class="ikon-lihat" type="button" aria-label="Tampilkan PIN" aria-pressed="false">
+        <svg id="ikon-mata" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg id="ikon-mata-coret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19C5.5 19 1.5 12 1.5 12a18.5 18.5 0 0 1 4.6-5.4M9.9 5.2A9.6 9.6 0 0 1 12 5c6.5 0 10.5 7 10.5 7a18.6 18.6 0 0 1-2.2 3.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M2 2l20 20"/></svg>
+      </button>
+    </div>
+    <button id="tombol-masuk" class="tombol utama besar" type="submit">Masuk</button>
+  </form>
+  <p id="pesan-masuk" class="pesan galat" role="alert"></p>
+  <p class="catatan">Kode dan PIN diberikan Operator AKD. Bila belum menerimanya atau PIN terlupa, hubungi Operator.</p>
+</section>
+
+<!-- Kepala ringkas untuk beranda dan pratinjau -->
+<header id="kepala" class="kepala" hidden>
+  <div class="pita" aria-hidden="true"></div>
+  <img class="logo-kpu kecil" src="logo-kpu.png" alt="Logo Komisi Pemilihan Umum" width="56" height="62">
+  <p class="nama-instansi kecil">KOMISI PEMILIHAN UMUM<br>KABUPATEN BULELENG</p>
   <h1>Presensi Pimpinan</h1>
-  <p class="sub">KPU Kabupaten Buleleng</p>
 </header>
 
 <main class="bungkus">
-  <header id="kepala" class="kepala" hidden>
-    <img class="logo-kecil" src="logo.png" alt="" width="72" height="40">
-    <div>
-      <h1>Presensi Pimpinan</h1>
-      <p class="sub">KPU Kabupaten Buleleng</p>
-    </div>
-  </header>
-
   <p id="belum-diatur" class="pesan galat" role="alert" hidden>Aplikasi ini belum dikonfigurasi. Hubungi Operator.</p>
-
-  <!-- Layar 1: masuk -->
-  <section id="layar-masuk" class="kartu-utama tumpang" aria-labelledby="judul-masuk" hidden>
-    <h2 id="judul-masuk">Masuk</h2>
-    <p class="catatan">Gunakan kode dan PIN yang diberikan Operator AKD.</p>
-    <form id="form-masuk" autocomplete="off" novalidate>
-      <label for="isi-kode">Kode pimpinan</label>
-      <input id="isi-kode" name="kode" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="mis. g3" required>
-      <label for="isi-pin">PIN (6 angka)</label>
-      <div class="medan-pin">
-        <input id="isi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••" required>
-        <button id="tombol-lihat-pin" class="tombol kecil" type="button" aria-pressed="false">Lihat</button>
-      </div>
-      <button id="tombol-masuk" class="tombol utama besar" type="submit">Masuk</button>
-    </form>
-    <p id="pesan-masuk" class="pesan galat" role="alert"></p>
-    <p class="catatan">Belum menerima kode atau PIN terlupa? Hubungi Operator AKD.</p>
-  </section>
 
   <!-- Layar 2: beranda -->
   <section id="layar-utama" class="kartu-utama" aria-labelledby="judul-utama" hidden>

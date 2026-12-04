@@ -315,7 +315,7 @@
   }
 
   function mulai() {
-    Array.prototype.forEach.call(document.querySelectorAll('img.logo, img.logo-kecil'), function (g) { g.addEventListener('error', function () { g.hidden = true; }); });
+    Array.prototype.forEach.call(document.querySelectorAll('img.logo-kpu'), function (g) { g.addEventListener('error', function () { g.hidden = true; }); });
     if (!alamat()) { $('belum-diatur').hidden = false; $('hero').hidden = false; return; }
     $('form-masuk').addEventListener('submit', masuk);
     $('tombol-datang').addEventListener('click', function () { bukaPratinjau('datang'); });
@@ -327,8 +327,9 @@
     $('tombol-lihat-pin').addEventListener('click', function () {
       var terlihat = $('isi-pin').type === 'text';
       $('isi-pin').type = terlihat ? 'password' : 'text';
-      $('tombol-lihat-pin').textContent = terlihat ? 'Lihat' : 'Sembunyi';
+      $('ikon-mata').hidden = !terlihat; $('ikon-mata-coret').hidden = terlihat;
       $('tombol-lihat-pin').setAttribute('aria-pressed', terlihat ? 'false' : 'true');
+      $('tombol-lihat-pin').setAttribute('aria-label', terlihat ? 'Tampilkan PIN' : 'Sembunyikan PIN');
     });
     $('tombol-segarkan').addEventListener('click', function () { pesanKe('pesan-hasil', ''); muatStatus(); });
     $('tombol-keluar').addEventListener('click', keluar);
