@@ -15,6 +15,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var sibuk = false;
   var fotoDipilih = null;
+  var jenisPratinjau = null;      // 'datang' | 'pulang' selama layar pratinjau terbuka
+  var lokasiKini = null;          // null = belum diminta; {menunggu:true}; {lat,lng,akurasi}; {galat}
+  var nomorLokasi = 0;            // mengabaikan jawaban GPS yang sudah usang
+  var AKURASI_RENDAH_M = 100;
   var terakhir = { datang: null, pulang: null };
 
   // ---------- penyimpanan lokal ----------
@@ -56,6 +60,9 @@
   function tampilkan(layar) {
     $('layar-masuk').hidden = layar !== 'masuk';
     $('layar-utama').hidden = layar !== 'utama';
+    $('layar-pratinjau').hidden = layar !== 'pratinjau';
+    $('hero').hidden = layar !== 'masuk';
+    $('kepala').hidden = layar === 'masuk';
   }
   function pesanKe(id, teks, jenis) {
     var e = $(id); e.textContent = teks || '';
@@ -68,10 +75,11 @@
   }
   function aturSibuk(nilai, keterangan) {
     sibuk = nilai;
-    ['tombol-segarkan', 'tombol-keluar', 'isi-selfie', 'tombol-masuk'].forEach(function (id) { $(id).disabled = nilai; });
+    ['tombol-segarkan', 'tombol-keluar', 'tombol-masuk', 'tombol-batal', 'tombol-ulang-lokasi', 'tombol-hapus-foto', 'isi-selfie'].forEach(function (id) { $(id).disabled = nilai; });
     $('tombol-datang').disabled = nilai || Boolean(terakhir.datang); // yang sudah tercatat hari ini tidak dapat dicatat lagi
     $('tombol-pulang').disabled = nilai || Boolean(terakhir.pulang);
     $('pesan-proses').textContent = nilai ? (keterangan || 'Memproses…') : '';
+    if (nilai) $('tombol-kirim').disabled = true; else gambarPratinjau();
   }
   function perbaruiStatus(s) {
     $('tanggal-server').textContent = tanggalIndonesia(s.tanggal);
@@ -136,7 +144,10 @@
       navigator.geolocation.getCurrentPosition(function (p) {
         selesai({ lat: p.coords.latitude, lng: p.coords.longitude, akurasi: p.coords.accuracy });
       }, function (g) {
-        selesai({ galat: g && g.code === 1 ? 'Izin lokasi ditolak.' : 'Lokasi tidak dapat diambil.' });
+        var kode = g && g.code;
+        selesai({ galat: kode === 1 ? 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini di pengaturan peramban, lalu coba lagi.'
+          : kode === 3 ? 'Lokasi terlalu lama didapat. Pindah ke tempat terbuka, pastikan GPS menyala, lalu coba lagi.'
+          : 'Lokasi tidak dapat diambil. Pastikan GPS menyala, lalu coba lagi.' });
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
     });
   }
@@ -160,74 +171,165 @@
     });
   }
 
-  function catat(jenis) {
-    if (sibuk) return;
-    var s = bacaSesi(); if (!s) { kembaliKeMasuk(''); return; }
+  // ---------- pratinjau sebelum kirim ----------
+  function bukaPratinjau(jenis) {
+    if (sibuk || !bacaSesi()) return;
+    if (terakhir[jenis]) return;
+    jenisPratinjau = jenis;
+    kosongkanFoto();
     pesanKe('pesan-hasil', '');
-    var fotoTerkirim = false;
-    aturSibuk(true, 'Mengambil lokasi…');
+    $('judul-pratinjau').textContent = 'Presensi ' + (jenis === 'datang' ? 'Datang' : 'Pulang');
+    $('tombol-kirim').textContent = 'Kirim Presensi ' + (jenis === 'datang' ? 'Datang' : 'Pulang');
+    tampilkan('pratinjau');
+    mintaLokasi();
+  }
+  function mintaLokasi() {
+    var no = ++nomorLokasi;
+    lokasiKini = { menunggu: true };
+    gambarPratinjau();
     ambilLokasi().then(function (lok) {
-      if (lok.galat && !window.confirm(lok.galat + '\n\nPresensi tetap dapat dicatat tanpa lokasi, tetapi akan ditandai untuk ditinjau. Lanjutkan tanpa lokasi?')) return { batal: true };
-      if (!fotoDipilih) return { lok: lok, foto: null };
-      aturSibuk(true, 'Menyiapkan foto…');
-      return kecilkanFoto(fotoDipilih).then(function (foto) { return { lok: lok, foto: foto }; }, function () {
-        return window.confirm('Foto selfie tidak dapat diproses. Lanjutkan tanpa foto?') ? { lok: lok, foto: null } : { batal: true };
-      });
-    }).then(function (siap) {
-      if (siap.batal) { aturSibuk(false); pesanKe('pesan-hasil', 'Presensi dibatalkan. Belum ada yang dicatat.', 'peringatan'); return null; }
+      if (no !== nomorLokasi || !jenisPratinjau) return; // layar sudah ditutup atau permintaan baru
+      lokasiKini = lok;
+      gambarPratinjau();
+    });
+  }
+  function kelasKartu(id, kelas) { $(id).className = 'kartu ' + kelas; }
+  function gambarPratinjau() {
+    if (!jenisPratinjau || $('layar-pratinjau').hidden) return;
+    var l = lokasiKini || { menunggu: true }, menunggu = Boolean(l.menunggu), adaLokasi = !menunggu && !l.galat;
+    // lokasi
+    if (menunggu) {
+      kelasKartu('kartu-lokasi', 'menunggu'); $('lencana-lokasi').textContent = 'Mengambil…';
+      $('teks-lokasi').textContent = 'Mengambil lokasi, mohon tunggu (paling lama 15 detik)…';
+    } else if (l.galat) {
+      kelasKartu('kartu-lokasi', 'gagal'); $('lencana-lokasi').textContent = 'Tidak ada';
+      $('teks-lokasi').textContent = l.galat;
+    } else if (l.akurasi > AKURASI_RENDAH_M) {
+      kelasKartu('kartu-lokasi', 'rendah'); $('lencana-lokasi').textContent = 'Kurang akurat';
+      $('teks-lokasi').textContent = 'Lokasi didapat, tetapi akurasi rendah (±' + Math.round(l.akurasi) + ' m). Pindah ke tempat terbuka lalu coba lagi bila perlu.';
+    } else {
+      kelasKartu('kartu-lokasi', 'ok'); $('lencana-lokasi').textContent = 'Didapat';
+      $('teks-lokasi').textContent = 'Koordinat ' + l.lat.toFixed(5) + ', ' + l.lng.toFixed(5) + '\nAkurasi ±' + Math.round(l.akurasi) + '\u00a0m';
+    }
+    var peta = $('tautan-peta');
+    if (adaLokasi) { peta.href = 'https://www.google.com/maps?q=' + encodeURIComponent(l.lat.toFixed(6) + ',' + l.lng.toFixed(6)); peta.hidden = false; } else { peta.hidden = true; peta.removeAttribute('href'); }
+    $('tombol-ulang-lokasi').hidden = menunggu || (adaLokasi && l.akurasi <= AKURASI_RENDAH_M);
+    // foto
+    if (fotoDipilih) {
+      kelasKartu('kartu-foto', 'ok'); $('lencana-foto').textContent = 'Siap';
+      $('teks-foto').textContent = 'Foto akan dikirim bersama presensi (dikecilkan otomatis).';
+    } else {
+      kelasKartu('kartu-foto', 'kosong'); $('lencana-foto').textContent = 'Belum ada';
+      $('teks-foto').textContent = 'Belum ada foto. Ambil foto selfie sebagai bukti kehadiran.';
+    }
+    $('tombol-ambil-foto').textContent = fotoDipilih ? 'Ganti foto' : 'Ambil foto';
+    $('tombol-hapus-foto').hidden = !fotoDipilih;
+    // peringatan: bukti kurang tidak menghalangi kirim, hanya menandai untuk ditinjau
+    var kurang = [];
+    if (!menunggu && l.galat) kurang.push('lokasi');
+    if (!fotoDipilih) kurang.push('foto');
+    var w = $('peringatan-bukti');
+    if (menunggu || !kurang.length) { w.hidden = true; w.textContent = ''; } else {
+      w.hidden = false;
+      w.textContent = 'Presensi tetap dapat dikirim tanpa ' + kurang.join(' dan ') + ', tetapi akan ditandai untuk ditinjau Sekretaris.';
+    }
+    $('tombol-kirim').disabled = menunggu || sibuk;
+  }
+  function pilihFoto() {
+    var f = $('isi-selfie').files && $('isi-selfie').files[0];
+    var img = $('pratinjau-selfie');
+    if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); img.dataset.url = ''; }
+    if (!f) { fotoDipilih = null; img.hidden = true; gambarPratinjau(); return; }
+    fotoDipilih = f;
+    var url = URL.createObjectURL(f); img.dataset.url = url; img.src = url; img.hidden = false;
+    gambarPratinjau();
+  }
+  function kosongkanFoto() {
+    var img = $('pratinjau-selfie');
+    if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); img.dataset.url = ''; }
+    $('isi-selfie').value = ''; fotoDipilih = null; img.hidden = true; img.removeAttribute('src');
+  }
+  function tutupPratinjau() {
+    nomorLokasi++; jenisPratinjau = null; lokasiKini = null;
+    kosongkanFoto();
+  }
+  function batalPratinjau() {
+    if (sibuk) return;
+    tutupPratinjau();
+    tampilkan('utama');
+    pesanKe('pesan-hasil', 'Presensi dibatalkan. Belum ada yang dicatat.', 'peringatan');
+  }
+
+  function kirim() {
+    if (sibuk || !jenisPratinjau || !lokasiKini || lokasiKini.menunggu) return;
+    var s = bacaSesi(); if (!s) { tutupPratinjau(); kembaliKeMasuk(''); return; }
+    var jenis = jenisPratinjau, lok = lokasiKini, fotoTerkirim = false;
+    pesanKe('pesan-hasil', '');
+    aturSibuk(true, fotoDipilih ? 'Menyiapkan foto…' : 'Mengirim presensi…');
+    var siapFoto = fotoDipilih ? kecilkanFoto(fotoDipilih).then(function (foto) { return { foto: foto }; }, function () { return { gagalFoto: true }; }) : Promise.resolve({ foto: null });
+    siapFoto.then(function (r) {
+      if (r.gagalFoto) {
+        // jangan mengirim diam-diam tanpa foto: lepas foto yang rusak dan biarkan pengguna memutuskan
+        kosongkanFoto(); aturSibuk(false);
+        var w = $('peringatan-bukti'); w.hidden = false; w.textContent = 'Foto tidak dapat diproses dan dilepas. Ambil foto lagi, atau tekan Kirim untuk mengirim tanpa foto (akan ditinjau).';
+        return null;
+      }
       aturSibuk(true, 'Mengirim presensi…');
       var data = { kode: s.kode, perangkat: idPerangkat(), token: s.token, jenis: jenis };
-      if (!siap.lok.galat) { data.lat = siap.lok.lat; data.lng = siap.lok.lng; data.akurasi = siap.lok.akurasi; }
-      fotoTerkirim = Boolean(siap.foto);
-      if (siap.foto) data.selfie = siap.foto;
+      if (!lok.galat) { data.lat = lok.lat; data.lng = lok.lng; data.akurasi = lok.akurasi; }
+      fotoTerkirim = Boolean(r.foto);
+      if (r.foto) data.selfie = r.foto;
       return panggil('presensi', data);
     }).then(function (j) {
       if (!j) return;
       aturSibuk(false);
+      if (j.kode === 'SESI_TIDAK_SAH') { tutupPratinjau(); kembaliKeMasuk('Sesi berakhir. Masuk kembali.'); return; }
+      tutupPratinjau();
+      tampilkan('utama');
       if (j.ok) {
-        // Selfie bersifat opsional: tanpa foto saja tidak membuat presensi ditinjau; lokasi tidak ada, perangkat belum terdaftar, atau foto yang gagal disimpan, ya.
+        // Bukti kurang (lokasi, foto, perangkat belum terdaftar, atau foto gagal disimpan) tidak menolak presensi, hanya menandainya untuk ditinjau.
         var tambahan = [];
         if (!j.lokasi) tambahan.push('tanpa lokasi');
         if (!j.perangkatSah) tambahan.push('perangkat belum terdaftar');
-        if (fotoTerkirim && !j.selfie) tambahan.push('foto gagal disimpan');
+        if (!fotoTerkirim) tambahan.push('tanpa foto'); else if (!j.selfie) tambahan.push('foto gagal disimpan');
         var ditinjau = tambahan.length > 0;
-        if (!fotoTerkirim) tambahan.push('tanpa foto');
-        pesanKe('pesan-hasil', 'Presensi ' + j.jenis + ' tercatat pukul ' + j.waktu + ' WITA' + (tambahan.length ? ' (' + tambahan.join(', ') + (ditinjau ? '; akan ditinjau Sekretaris' : '') + ')' : '') + '.', ditinjau ? 'peringatan' : 'sukses');
-        $('isi-selfie').value = ''; fotoDipilih = null; $('pratinjau-selfie').hidden = true;
+        pesanKe('pesan-hasil', 'Presensi ' + j.jenis + ' tercatat pukul ' + j.waktu + ' WITA' + (ditinjau ? ' (' + tambahan.join(', ') + '; akan ditinjau Sekretaris)' : '') + '.', ditinjau ? 'peringatan' : 'sukses');
         muatStatus(function () { /* pesan hasil dipertahankan */ });
         return;
       }
-      if (j.kode === 'SESI_TIDAK_SAH') { kembaliKeMasuk('Sesi berakhir. Masuk kembali.'); return; }
       pesanKe('pesan-hasil', j.pesan || 'Presensi gagal dicatat.', 'galat');
       if (j.kode === 'SUDAH_ADA') muatStatus();
     }).catch(function () {
       aturSibuk(false);
       pesanKe('pesan-hasil', 'Terjadi gangguan. Periksa status, lalu coba lagi.', 'galat');
+      tutupPratinjau(); tampilkan('utama');
     });
-  }
-
-  function pilihFoto() {
-    var f = $('isi-selfie').files && $('isi-selfie').files[0];
-    var img = $('pratinjau-selfie');
-    if (img.dataset.url) { URL.revokeObjectURL(img.dataset.url); img.dataset.url = ''; }
-    if (!f) { fotoDipilih = null; img.hidden = true; return; }
-    fotoDipilih = f;
-    var url = URL.createObjectURL(f); img.dataset.url = url; img.src = url; img.hidden = false;
   }
 
   function keluar() {
     hapus(KUNCI_SESI);
     $('isi-kode').value = ''; $('isi-pin').value = '';
-    fotoDipilih = null; $('isi-selfie').value = ''; $('pratinjau-selfie').hidden = true;
+    tutupPratinjau();
     pesanKe('pesan-masuk', '');
     tampilkan('masuk');
   }
 
   function mulai() {
-    if (!alamat()) { $('belum-diatur').hidden = false; return; }
+    Array.prototype.forEach.call(document.querySelectorAll('img.logo, img.logo-kecil'), function (g) { g.addEventListener('error', function () { g.hidden = true; }); });
+    if (!alamat()) { $('belum-diatur').hidden = false; $('hero').hidden = false; return; }
     $('form-masuk').addEventListener('submit', masuk);
-    $('tombol-datang').addEventListener('click', function () { catat('datang'); });
-    $('tombol-pulang').addEventListener('click', function () { catat('pulang'); });
+    $('tombol-datang').addEventListener('click', function () { bukaPratinjau('datang'); });
+    $('tombol-pulang').addEventListener('click', function () { bukaPratinjau('pulang'); });
+    $('tombol-kirim').addEventListener('click', kirim);
+    $('tombol-batal').addEventListener('click', batalPratinjau);
+    $('tombol-ulang-lokasi').addEventListener('click', mintaLokasi);
+    $('tombol-hapus-foto').addEventListener('click', function () { kosongkanFoto(); gambarPratinjau(); });
+    $('tombol-lihat-pin').addEventListener('click', function () {
+      var terlihat = $('isi-pin').type === 'text';
+      $('isi-pin').type = terlihat ? 'password' : 'text';
+      $('tombol-lihat-pin').textContent = terlihat ? 'Lihat' : 'Sembunyi';
+      $('tombol-lihat-pin').setAttribute('aria-pressed', terlihat ? 'false' : 'true');
+    });
     $('tombol-segarkan').addEventListener('click', function () { pesanKe('pesan-hasil', ''); muatStatus(); });
     $('tombol-keluar').addEventListener('click', keluar);
     $('isi-selfie').addEventListener('change', pilihFoto);

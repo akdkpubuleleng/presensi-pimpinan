@@ -6,34 +6,50 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#7a1a22">
+<meta name="theme-color" content="#5b1219">
 <title>Presensi Pimpinan</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+
+<header id="hero" class="hero" hidden>
+  <img id="logo" class="logo" src="logo.png" alt="Ruang Kendali" width="200" height="112">
+  <h1>Presensi Pimpinan</h1>
+  <p class="sub">KPU Kabupaten Buleleng</p>
+</header>
+
 <main class="bungkus">
-  <header class="kepala">
-    <h1>Presensi Pimpinan</h1>
-    <p class="sub">KPU Kabupaten Buleleng</p>
+  <header id="kepala" class="kepala" hidden>
+    <img class="logo-kecil" src="logo.png" alt="" width="72" height="40">
+    <div>
+      <h1>Presensi Pimpinan</h1>
+      <p class="sub">KPU Kabupaten Buleleng</p>
+    </div>
   </header>
 
   <p id="belum-diatur" class="pesan galat" role="alert" hidden>Aplikasi ini belum dikonfigurasi. Hubungi Operator.</p>
 
-  <section id="layar-masuk" aria-labelledby="judul-masuk" hidden>
+  <!-- Layar 1: masuk -->
+  <section id="layar-masuk" class="kartu-utama tumpang" aria-labelledby="judul-masuk" hidden>
     <h2 id="judul-masuk">Masuk</h2>
+    <p class="catatan">Gunakan kode dan PIN yang diberikan Operator AKD.</p>
     <form id="form-masuk" autocomplete="off" novalidate>
       <label for="isi-kode">Kode pimpinan</label>
-      <input id="isi-kode" name="kode" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required>
+      <input id="isi-kode" name="kode" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" placeholder="mis. g3" required>
       <label for="isi-pin">PIN (6 angka)</label>
-      <input id="isi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" required>
-      <button id="tombol-masuk" class="tombol utama" type="submit">Masuk</button>
+      <div class="medan-pin">
+        <input id="isi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••••" required>
+        <button id="tombol-lihat-pin" class="tombol kecil" type="button" aria-pressed="false">Lihat</button>
+      </div>
+      <button id="tombol-masuk" class="tombol utama besar" type="submit">Masuk</button>
     </form>
     <p id="pesan-masuk" class="pesan galat" role="alert"></p>
-    <p class="catatan">Kode dan PIN diberikan Operator AKD. Bila belum menerimanya atau PIN terlupa, hubungi Operator.</p>
+    <p class="catatan">Belum menerima kode atau PIN terlupa? Hubungi Operator AKD.</p>
   </section>
 
-  <section id="layar-utama" aria-labelledby="judul-utama" hidden>
+  <!-- Layar 2: beranda -->
+  <section id="layar-utama" class="kartu-utama" aria-labelledby="judul-utama" hidden>
     <div class="baris-atas">
       <h2 id="judul-utama">Halo, <span id="nama-kode"></span></h2>
       <button id="tombol-keluar" class="tombol kecil" type="button">Keluar</button>
@@ -48,20 +64,63 @@
       <div class="kotak"><span class="label">Pulang</span><strong id="status-pulang">–</strong></div>
     </div>
 
-    <label for="isi-selfie" class="label-berkas">Foto selfie (opsional)</label>
-    <input id="isi-selfie" type="file" accept="image/*" capture="user">
-    <img id="pratinjau-selfie" alt="Pratinjau selfie" hidden>
-
-    <div class="tombol-presensi">
-      <button id="tombol-datang" class="tombol utama besar" type="button">Presensi Datang</button>
-      <button id="tombol-pulang" class="tombol besar" type="button">Presensi Pulang</button>
+    <div class="ubin">
+      <button id="tombol-datang" class="ubin-tombol" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+        <span>Presensi Datang</span>
+      </button>
+      <button id="tombol-pulang" class="ubin-tombol" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        <span>Presensi Pulang</span>
+      </button>
     </div>
 
-    <p id="pesan-proses" class="catatan" role="status"></p>
     <p id="pesan-hasil" class="pesan" role="status"></p>
-    <p class="catatan">Waktu presensi dicatat dari jam server Google, bukan dari ponsel. Lokasi (GPS) dan foto selfie dipakai sebagai bukti kehadiran dan hanya dapat dilihat Sekretaris dan Auditor.</p>
+    <p class="catatan">Sebelum dikirim, Anda dapat memeriksa lokasi (GPS) dan foto selfie. Waktu presensi dicatat dari jam server Google, bukan dari ponsel. Lokasi dan foto hanya dapat dilihat Sekretaris dan Auditor.</p>
     <button id="tombol-segarkan" class="tombol kecil" type="button">Muat ulang status</button>
   </section>
+
+  <!-- Layar 3: pratinjau sebelum kirim -->
+  <section id="layar-pratinjau" class="kartu-utama" aria-labelledby="judul-pratinjau" hidden>
+    <div class="baris-atas">
+      <h2 id="judul-pratinjau">Presensi Datang</h2>
+      <button id="tombol-batal" class="tombol kecil" type="button">Batal</button>
+    </div>
+    <p class="catatan">Periksa lokasi dan foto Anda, lalu tekan Kirim. Waktu dicatat dari jam server Google saat dikirim.</p>
+
+    <div id="kartu-lokasi" class="kartu menunggu">
+      <div class="kartu-kepala">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <strong>Lokasi (GPS)</strong>
+        <span id="lencana-lokasi" class="lencana">Mengambil…</span>
+      </div>
+      <p id="teks-lokasi" class="kartu-isi">Mengambil lokasi…</p>
+      <div class="baris-tombol">
+        <a id="tautan-peta" class="tombol kecil" href="#" target="_blank" rel="noopener noreferrer" hidden>Lihat di peta</a>
+        <button id="tombol-ulang-lokasi" class="tombol kecil" type="button" hidden>Coba lagi</button>
+      </div>
+    </div>
+
+    <div id="kartu-foto" class="kartu kosong">
+      <div class="kartu-kepala">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <strong>Foto selfie</strong>
+        <span id="lencana-foto" class="lencana">Belum ada</span>
+      </div>
+      <img id="pratinjau-selfie" alt="Pratinjau selfie" hidden>
+      <p id="teks-foto" class="kartu-isi">Belum ada foto. Ambil foto selfie sebagai bukti kehadiran.</p>
+      <input id="isi-selfie" class="sembunyi" type="file" accept="image/*" capture="user">
+      <div class="baris-tombol">
+        <label for="isi-selfie" id="tombol-ambil-foto" class="tombol kecil">Ambil foto</label>
+        <button id="tombol-hapus-foto" class="tombol kecil" type="button" hidden>Hapus foto</button>
+      </div>
+    </div>
+
+    <p id="peringatan-bukti" class="pesan peringatan" hidden></p>
+    <button id="tombol-kirim" class="tombol utama besar" type="button">Kirim Presensi</button>
+  </section>
+
+  <p id="pesan-proses" class="catatan" role="status"></p>
 </main>
 <script src="konfigurasi.js"></script>
 <script src="app.js"></script>
