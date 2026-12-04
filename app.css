@@ -1,0 +1,38 @@
+:root{--maroon:#7a1a22;--maroon-tua:#5b1219;--latar:#f6f4ef;--kertas:#fff;--teks:#1f2328;--redup:#5c6670;--garis:#d8d3c8;--hijau:#1a7f45;--merah:#b3261e;--kuning:#8a5a00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.bungkus{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+.kepala{margin:8px 0 18px;padding-bottom:12px;border-bottom:3px solid var(--maroon)}
+h1{margin:0;font-size:1.4rem;color:var(--maroon)}
+h2{margin:0;font-size:1.15rem}
+.sub{margin:2px 0 0;color:var(--redup);font-size:.9rem}
+section{background:var(--kertas);border:1px solid var(--garis);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input[type=text],input[type=password]{width:100%;padding:12px;border:1px solid var(--garis);border-radius:10px;font-size:1.1rem;background:#fff}
+input[type=password]{letter-spacing:.35em}
+input:focus,button:focus-visible{outline:3px solid #e2b9bd;outline-offset:1px}
+input[type=file]{width:100%;font-size:.95rem}
+.label-berkas{margin-top:16px}
+.tombol{display:inline-block;padding:12px 16px;border:1px solid var(--garis);border-radius:10px;background:#fff;color:var(--teks);font:inherit;font-weight:600;cursor:pointer}
+.tombol.utama{background:var(--maroon);border-color:var(--maroon);color:#fff}
+.tombol.utama:active{background:var(--maroon-tua)}
+.tombol.kecil{padding:6px 12px;font-size:.9rem}
+.tombol.besar{width:100%;padding:16px;font-size:1.1rem;margin-top:10px}
+.tombol:disabled{opacity:.5;cursor:not-allowed}
+#form-masuk .tombol{width:100%;margin-top:18px;padding:14px}
+.baris-atas{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tanggal{margin:10px 0 0;font-size:1.05rem;font-weight:700}
+.catatan{margin:6px 0;color:var(--redup);font-size:.88rem}
+.pesan{margin:12px 0;padding:10px 12px;border-radius:10px;font-size:.95rem}
+.pesan:empty{display:none}
+.pesan.galat{background:#fdecea;color:var(--merah);border:1px solid #f3c1bd}
+.pesan.sukses{background:#e7f5ec;color:var(--hijau);border:1px solid #b7e0c5}
+.pesan.peringatan{background:#fff4dc;color:var(--kuning);border:1px solid #f0d9a0}
+.status{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.kotak{border:1px solid var(--garis);border-radius:10px;padding:10px;text-align:center;background:#faf9f6}
+.kotak .label{display:block;color:var(--redup);font-size:.85rem}
+.kotak strong{font-size:1.2rem;font-variant-numeric:tabular-nums}
+.kotak.selesai strong{color:var(--hijau)}
+#pratinjau-selfie{display:block;max-width:100%;max-height:200px;margin:10px auto 0;border-radius:10px;border:1px solid var(--garis)}
+[hidden]{display:none!important}
