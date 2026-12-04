@@ -58,6 +58,7 @@
 
   // ---------- tampilan ----------
   function tampilkan(layar) {
+    document.body.setAttribute('data-layar', layar);
     $('layar-masuk').hidden = layar !== 'masuk';
     $('layar-utama').hidden = layar !== 'utama';
     $('layar-pratinjau').hidden = layar !== 'pratinjau';
@@ -316,7 +317,7 @@
 
   function mulai() {
     Array.prototype.forEach.call(document.querySelectorAll('img.logo-kpu'), function (g) { g.addEventListener('error', function () { g.hidden = true; }); });
-    if (!alamat()) { $('belum-diatur').hidden = false; $('hero').hidden = false; return; }
+    if (!alamat()) { document.body.setAttribute('data-layar', 'masuk'); $('belum-diatur').hidden = false; $('hero').hidden = false; return; }
     $('form-masuk').addEventListener('submit', masuk);
     $('tombol-datang').addEventListener('click', function () { bukaPratinjau('datang'); });
     $('tombol-pulang').addEventListener('click', function () { bukaPratinjau('pulang'); });

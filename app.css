@@ -6,13 +6,26 @@ body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 system-ui,
 h1,h2{margin:0}
 h2{font-size:1.15rem}
 
-/* Layar masuk: foto hero, lembar putih bersudut bulat, logo KPU di pertemuan keduanya */
-.hero,.lembar,.kepala{max-width:480px;margin:0 auto}
+/* Layar masuk (ponsel): foto hero, lembar putih bersudut bulat, logo KPU di pertemuan keduanya; seluruhnya pas dengan tinggi layar */
 .hero{height:250px;background:#4a1a1a url(latar.jpg) 50% 0/cover no-repeat}
-.lembar{position:relative;z-index:1;display:flow-root;margin-top:-36px;background:#fff;border-radius:36px 36px 0 0;padding:0 24px 40px;min-height:calc(100vh - 214px)}
-.logo-kpu{position:relative;display:block;width:88px;height:auto;margin:-44px auto 0}
+.lembar{--logo:88px;position:relative;z-index:1;display:flow-root;margin-top:-36px;background:#fff;border-radius:36px 36px 0 0;padding:0 24px 28px}
+.logo-kpu{position:relative;display:block;width:var(--logo,88px);height:auto;margin:calc(var(--logo,88px) * -.5) auto 0}
 .nama-instansi{margin:8px 0 22px;text-align:center;font:700 1.02rem/1.35 Georgia,"Times New Roman",Times,serif;letter-spacing:.02em;color:#111}
 .lembar label:first-of-type{margin-top:0}
+body[data-layar=masuk]{display:flex;flex-direction:column;min-height:100vh}
+body[data-layar=masuk] .bungkus{flex:none;padding:0}
+body[data-layar=masuk] .hero{flex:0 0 220px}
+body[data-layar=masuk] .lembar{flex:1 0 auto}
+@supports (height:100svh){
+  body[data-layar=masuk]{min-height:100svh}
+  body[data-layar=masuk] .hero{flex:0 1 clamp(140px,30svh,280px);min-height:120px}
+  body[data-layar=masuk] .lembar{--logo:clamp(64px,11svh,88px)}
+  .lembar .nama-instansi{margin:6px 0 clamp(8px,2.2svh,22px)}
+  .lembar label{margin-top:clamp(6px,1.6svh,14px)}
+  .lembar input[type=text],.lembar input[type=password]{padding-top:clamp(8px,1.5svh,13px);padding-bottom:clamp(8px,1.5svh,13px)}
+  body[data-layar=masuk] #form-masuk .tombol.besar{margin-top:clamp(12px,2.2svh,20px);padding-top:clamp(11px,1.9svh,16px);padding-bottom:clamp(11px,1.9svh,16px)}
+}
+.lembar .catatan{font-size:.82rem}
 
 /* Kepala ringkas (beranda dan pratinjau) */
 .kepala{position:relative;text-align:center;padding-bottom:12px;border-bottom:3px solid var(--maroon)}
@@ -22,6 +35,23 @@ h2{font-size:1.15rem}
 .kepala h1{font-size:1.1rem;color:var(--maroon)}
 
 .bungkus{max-width:480px;margin:0 auto;padding:16px 16px 40px}
+
+/* Keterangan proses melayang di dasar layar, agar terlihat pada layar mana pun */
+#pesan-proses{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:10px 16px;text-align:center;background:#fff7e0;color:var(--kuning);border-top:1px solid #f0d9a0;font-size:.9rem}
+#pesan-proses:empty{display:none}
+
+/* Layar lebar (laptop, monitor, tablet mendatar): layar masuk dibagi dua, foto di kiri dan panel masuk di kanan; kolom isi lebih lega */
+@media (min-width:760px),(orientation:landscape) and (max-height:520px){
+  body[data-layar=masuk]{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(380px,.85fr);min-height:100vh}
+  body[data-layar=masuk] .hero{flex:none;height:auto;min-height:100vh;background-image:url(latar-lebar.jpg);background-position:66% 0}
+  body[data-layar=masuk] .lembar{margin:0;border-radius:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:32px clamp(32px,5vw,80px)}
+  body[data-layar=masuk] .lembar .logo-kpu{width:104px;margin:0 auto}
+  body[data-layar=masuk] .lembar .nama-instansi{margin:10px 0 28px;font-size:1.15rem}
+  body[data-layar=masuk] .lembar>form,body[data-layar=masuk] .lembar>.catatan,body[data-layar=masuk] .lembar>.pesan{width:100%;max-width:400px;margin-left:auto;margin-right:auto}
+  body[data-layar=masuk] .bungkus{grid-column:1 / -1}
+  .pita{height:150px;background-image:url(latar-lebar.jpg);background-position:66% 22%}
+  .bungkus{max-width:560px}
+}
 
 .kartu-utama{background:var(--kertas);border:1px solid var(--garis);border-radius:16px;padding:18px 16px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
 
@@ -85,3 +115,19 @@ input:focus,button:focus-visible,a:focus-visible{outline:3px solid #e2b9bd;outli
 .kartu.gagal .lencana{background:#fbdcd9;color:var(--merah)}
 #pratinjau-selfie{display:block;max-width:100%;max-height:240px;margin:10px auto 0;border-radius:12px;border:1px solid var(--garis)}
 .baris-tombol label.tombol{margin:0;font-weight:600}
+
+/* Layar masuk saja: latar putih penuh dan tanpa batang gulir; ponsel mendatar yang pendek memadatkan isi mengikuti tinggi layar agar tetap pas */
+body[data-layar=masuk]{background:#fff}
+html:has(body[data-layar=masuk]){scrollbar-width:none}
+html:has(body[data-layar=masuk])::-webkit-scrollbar{display:none}
+@supports (height:100svh){
+  @media (orientation:landscape) and (max-height:520px){
+    body[data-layar=masuk] .lembar{padding:clamp(6px,2.5svh,32px) clamp(16px,4vw,56px)}
+    body[data-layar=masuk] .lembar .logo-kpu{width:clamp(36px,15svh,104px)}
+    body[data-layar=masuk] .lembar .nama-instansi{margin:4px 0 clamp(6px,2.5svh,28px);font-size:clamp(.7rem,3.4svh,1.15rem)}
+    body[data-layar=masuk] .lembar label{margin-top:clamp(2px,1svh,14px);font-size:clamp(.78rem,3svh,1rem)}
+    body[data-layar=masuk] .lembar input[type=text],body[data-layar=masuk] .lembar input[type=password]{padding-top:clamp(4px,1.4svh,13px);padding-bottom:clamp(4px,1.4svh,13px);font-size:clamp(.9rem,3.6svh,1.1rem)}
+    body[data-layar=masuk] #form-masuk .tombol.besar{margin-top:clamp(6px,2svh,20px);padding-top:clamp(7px,1.8svh,16px);padding-bottom:clamp(7px,1.8svh,16px)}
+    body[data-layar=masuk] .lembar .catatan{font-size:clamp(.66rem,2.6svh,.82rem);margin:3px 0}
+  }
+}
