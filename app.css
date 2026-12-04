@@ -14,11 +14,11 @@ h2{font-size:1.15rem}
 .lembar label:first-of-type{margin-top:0}
 body[data-layar=masuk]{display:flex;flex-direction:column;min-height:100vh}
 body[data-layar=masuk] .bungkus{flex:none;padding:0}
-body[data-layar=masuk] .hero{flex:0 0 220px}
-body[data-layar=masuk] .lembar{flex:1 0 auto}
+body[data-layar=masuk] .hero{flex:1 1 0;min-height:120px}
+body[data-layar=masuk] .lembar{flex:none;padding-bottom:30px}
+body[data-layar=masuk] .lembar .catatan:last-child{margin-bottom:0}
 @supports (height:100svh){
   body[data-layar=masuk]{min-height:100svh}
-  body[data-layar=masuk] .hero{flex:0 1 clamp(140px,30svh,280px);min-height:120px}
   body[data-layar=masuk] .lembar{--logo:clamp(64px,11svh,88px)}
   .lembar .nama-instansi{margin:6px 0 clamp(8px,2.2svh,22px)}
   .lembar label{margin-top:clamp(6px,1.6svh,14px)}
