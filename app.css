@@ -47,7 +47,7 @@ body[data-layar=masuk] .lembar .catatan:last-child{margin-bottom:0}
   body[data-layar=masuk] .lembar{margin:0;border-radius:0;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:32px clamp(32px,5vw,80px)}
   body[data-layar=masuk] .lembar .logo-kpu{width:104px;margin:0 auto}
   body[data-layar=masuk] .lembar .nama-instansi{margin:10px 0 28px;font-size:1.15rem}
-  body[data-layar=masuk] .lembar>form,body[data-layar=masuk] .lembar>.catatan,body[data-layar=masuk] .lembar>.pesan{width:100%;max-width:400px;margin-left:auto;margin-right:auto}
+  body[data-layar=masuk] .lembar>form,body[data-layar=masuk] .lembar>#blok-cepat,body[data-layar=masuk] .lembar>.tautan,body[data-layar=masuk] .lembar>.catatan,body[data-layar=masuk] .lembar>.pesan{width:100%;max-width:400px;margin-left:auto;margin-right:auto}
   body[data-layar=masuk] .bungkus{grid-column:1 / -1}
   .pita{height:150px;background-image:url(latar-lebar.jpg);background-position:66% 22%}
   .bungkus{max-width:560px}
@@ -129,5 +129,17 @@ html:has(body[data-layar=masuk])::-webkit-scrollbar{display:none}
     body[data-layar=masuk] .lembar input[type=text],body[data-layar=masuk] .lembar input[type=password]{padding-top:clamp(4px,1.4svh,13px);padding-bottom:clamp(4px,1.4svh,13px);font-size:clamp(.9rem,3.6svh,1.1rem)}
     body[data-layar=masuk] #form-masuk .tombol.besar{margin-top:clamp(6px,2svh,20px);padding-top:clamp(7px,1.8svh,16px);padding-bottom:clamp(7px,1.8svh,16px)}
     body[data-layar=masuk] .lembar .catatan{font-size:clamp(.66rem,2.6svh,.82rem);margin:3px 0}
+    body[data-layar=masuk] .lembar .tautan{margin:0;padding:clamp(1px,.6svh,8px) 0;font-size:clamp(.7rem,3svh,1rem)}
+    body[data-layar=masuk] #blok-cepat .tombol.besar{margin-top:clamp(6px,2svh,20px);padding-top:clamp(7px,1.8svh,16px);padding-bottom:clamp(7px,1.8svh,16px);font-size:clamp(.85rem,3.4svh,1.1rem)}
   }
 }
+
+/* Masuk cepat (wajah / sidik jari) */
+.tombol svg{width:22px;height:22px;margin-right:8px;flex:none}
+#blok-cepat .tombol.besar{margin-top:clamp(8px,2.2svh,20px);font-size:1.02rem}
+#kartu-cepat{padding:8px 10px;margin:10px 0}
+#kartu-cepat .kartu-kepala{flex-wrap:wrap;row-gap:6px}
+#kartu-cepat .kartu-kepala strong{flex:1 1 150px;font-size:.92rem;line-height:1.25}
+#kartu-cepat .pesan{margin:8px 0 0}
+.tautan{display:block;width:100%;margin:6px 0 0;padding:8px 0;border:0;background:none;color:var(--maroon);font:inherit;font-weight:600;text-align:center;text-decoration:underline;cursor:pointer}
+.tautan:disabled{opacity:.5;cursor:not-allowed}

@@ -1,5 +1,5 @@
 /* Halaman aplikasi ponsel presensi pimpinan (GitHub Pages). Satu-satunya lawan bicara: aplikasi web Apps Script (alamat di konfigurasi.js).
-   Tidak ada kunci rahasia di sini. Yang dikirim: kode, PIN (hanya saat masuk), token sesi, ID perangkat acak, lokasi, dan foto selfie.
+   Tidak ada kunci rahasia di sini. Yang dikirim: kode, PIN (hanya saat masuk), token sesi, ID perangkat acak, lokasi, foto selfie, dan bukti passkey (masuk cepat; kunci pribadi tidak pernah keluar dari ponsel).
    Waktu presensi TIDAK dikirim: dicatat dari jam server Google. Seluruh teks tampil lewat textContent (tanpa innerHTML). */
 (function () {
   'use strict';
@@ -64,6 +64,7 @@
     $('layar-pratinjau').hidden = layar !== 'pratinjau';
     $('hero').hidden = layar !== 'masuk';
     $('kepala').hidden = layar === 'masuk';
+    if (layar === 'masuk') aturModeMasuk();
   }
   function pesanKe(id, teks, jenis) {
     var e = $(id); e.textContent = teks || '';
@@ -76,7 +77,7 @@
   }
   function aturSibuk(nilai, keterangan) {
     sibuk = nilai;
-    ['tombol-segarkan', 'tombol-keluar', 'tombol-masuk', 'tombol-batal', 'tombol-ulang-lokasi', 'tombol-hapus-foto', 'isi-selfie'].forEach(function (id) { $(id).disabled = nilai; });
+    ['tombol-segarkan', 'tombol-keluar', 'tombol-masuk', 'tombol-batal', 'tombol-ulang-lokasi', 'tombol-hapus-foto', 'isi-selfie', 'tombol-cepat', 'tautan-ganti', 'tombol-aktifkan-cepat', 'tombol-matikan-cepat'].forEach(function (id) { $(id).disabled = nilai; });
     $('tombol-datang').disabled = nilai || Boolean(terakhir.datang); // yang sudah tercatat hari ini tidak dapat dicatat lagi
     $('tombol-pulang').disabled = nilai || Boolean(terakhir.pulang);
     $('pesan-proses').textContent = nilai ? (keterangan || 'Memproses…') : '';
@@ -93,9 +94,11 @@
     $('tombol-datang').disabled = Boolean(s.datang) || sibuk;
     $('tombol-pulang').disabled = Boolean(s.pulang) || sibuk;
     $('peringatan-perangkat').hidden = s.perangkatSah !== false;
+    if (s.masukCepat) terapkanInfoCepat(s.masukCepat);
   }
   function kembaliKeMasuk(pesan) {
     hapus(KUNCI_SESI);
+    modeMasuk = 'cepat';
     tampilkan('masuk');
     pesanKe('pesan-masuk', pesan || '', 'galat');
     $('isi-pin').value = '';
@@ -115,7 +118,7 @@
       $('isi-pin').value = '';
       if (!j.ok) { pesanKe('pesan-masuk', j.pesan || 'Tidak dapat masuk.', 'galat'); return; }
       simpan(KUNCI_SESI, JSON.stringify({ kode: kode, token: j.token }));
-      bukaUtama(kode, { tanggal: String(j.waktu || '').slice(0, 10), waktu: j.waktu, datang: null, pulang: null, perangkatSah: j.perangkatSah });
+      bukaUtama(kode, { tanggal: String(j.waktu || '').slice(0, 10), waktu: j.waktu, datang: null, pulang: null, perangkatSah: j.perangkatSah, masukCepat: j.masukCepat });
       muatStatus();
     });
   }
@@ -307,8 +310,142 @@
     });
   }
 
+  // ---------- masuk cepat dengan wajah, sidik jari, atau kunci layar (passkey WebAuthn; tanda tangan diperiksa di Apps Script) ----------
+  var KUNCI_CEPAT = 'akd.cepat';
+  var cepatDidukung = Boolean(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && navigator.credentials.get);
+  var infoCepat = { diizinkan: false, aktif: false };
+  var modeMasuk = 'cepat';        // 'cepat' | 'pin' (hanya berarti bila passkey sudah didaftarkan di ponsel ini)
+
+  function bacaCepat() {
+    try { var c = JSON.parse(baca(KUNCI_CEPAT)); return c && typeof c.kode === 'string' && typeof c.id === 'string' ? c : null; } catch (x) { return null; }
+  }
+  function keB64url(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function dariB64url(teks) {
+    var s = String(teks).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var r = atob(s), b = new Uint8Array(r.length);
+    for (var i = 0; i < r.length; i++) b[i] = r.charCodeAt(i);
+    return b;
+  }
+  function bitaDariTeks(teks) { return new TextEncoder().encode(teks); }
+  function pesanGalatCepat(g, kegiatan) {
+    if (g && g.name === 'NotAllowedError') return 'Verifikasi dibatalkan atau tidak berhasil. Coba lagi' + (kegiatan === 'masuk' ? ', atau masuk dengan kode dan PIN.' : '.');
+    if (g && g.name === 'InvalidStateError') return 'Ponsel ini sudah memiliki passkey untuk akun ini. Coba lagi bila perlu.';
+    return 'Verifikasi wajah atau sidik jari tidak dapat dilakukan di ponsel ini.' + (kegiatan === 'masuk' ? ' Masuk dengan kode dan PIN.' : '');
+  }
+  function aturModeMasuk(mode) {
+    modeMasuk = mode || modeMasuk;
+    var c = bacaCepat(), ada = Boolean(c) && cepatDidukung, cepat = ada && modeMasuk !== 'pin';
+    $('blok-cepat').hidden = !cepat;
+    $('form-masuk').hidden = cepat;
+    $('tautan-ganti').hidden = !ada;
+    $('tautan-ganti').textContent = cepat ? 'Masuk dengan kode dan PIN' : 'Masuk dengan wajah / sidik jari';
+    if (ada && !cepat && !$('isi-kode').value) $('isi-kode').value = c.kode;
+  }
+  function gantiModeMasuk() { pesanKe('pesan-masuk', ''); aturModeMasuk(modeMasuk === 'cepat' ? 'pin' : 'cepat'); }
+
+  function masukCepat() {
+    var c = bacaCepat();
+    if (sibuk) return;
+    if (!c || !cepatDidukung) { aturModeMasuk('pin'); return; }
+    pesanKe('pesan-masuk', '');
+    aturSibuk(true, 'Menyiapkan verifikasi…');
+    panggil('tantang', { kode: c.kode, perangkat: idPerangkat(), tujuan: 'masuk' }).then(function (t) {
+      if (!t.ok) return t;
+      aturSibuk(true, 'Verifikasi wajah, sidik jari, atau kunci layar…');
+      return navigator.credentials.get({ publicKey: {
+        challenge: bitaDariTeks(t.tantang), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+        allowCredentials: [{ type: 'public-key', id: dariB64url(t.idKredensial), transports: ['internal'] }]
+      } }).then(function (cred) {
+        var r = cred.response;
+        aturSibuk(true, 'Masuk…');
+        return panggil('masukPasskey', { kode: c.kode, perangkat: idPerangkat(), tantang: t.tantang, idKredensial: keB64url(cred.rawId), clientData: keB64url(r.clientDataJSON), authData: keB64url(r.authenticatorData), tanda: keB64url(r.signature) });
+      }, function (g) { return { ok: false, kode: 'DIBATALKAN', pesan: pesanGalatCepat(g, 'masuk') }; });
+    }).then(function (j) {
+      aturSibuk(false);
+      if (j.ok) {
+        simpan(KUNCI_SESI, JSON.stringify({ kode: c.kode, token: j.token }));
+        bukaUtama(c.kode, { tanggal: String(j.waktu || '').slice(0, 10), waktu: j.waktu, datang: null, pulang: null, perangkatSah: j.perangkatSah, masukCepat: j.masukCepat });
+        muatStatus();
+        return;
+      }
+      if (j.kode === 'MASUK_CEPAT_TIDAK_ADA' || j.kode === 'MASUK_CEPAT_MATI') { hapus(KUNCI_CEPAT); aturModeMasuk('pin'); }
+      pesanKe('pesan-masuk', j.pesan || 'Masuk cepat gagal. Masuk dengan kode dan PIN.', 'galat');
+    });
+  }
+
+  function gambarKartuCepat() {
+    var tampil = cepatDidukung && infoCepat.diizinkan;
+    $('kartu-cepat').hidden = !tampil;
+    if (!tampil) return;
+    var aktif = Boolean(bacaCepat()) && infoCepat.aktif;
+    $('kartu-cepat').className = 'kartu ' + (aktif ? 'ok' : 'kosong');
+    $('lencana-cepat').textContent = aktif ? 'Aktif' : 'Belum aktif';
+    $('tombol-aktifkan-cepat').hidden = aktif;
+    $('tombol-matikan-cepat').hidden = !aktif;
+  }
+  function terapkanInfoCepat(info) {
+    if (!info || typeof info !== 'object') return;
+    infoCepat = { diizinkan: info.diizinkan === true, aktif: info.aktif === true };
+    if (!infoCepat.aktif && bacaCepat()) hapus(KUNCI_CEPAT); // dicabut di Google (reset perangkat, PIN baru): catatan di ponsel ikut dihapus
+    gambarKartuCepat();
+  }
+
+  function aktifkanCepat() {
+    var s = bacaSesi();
+    if (sibuk || !s || !cepatDidukung) return;
+    var idBaru = null;
+    pesanKe('pesan-cepat', '');
+    aturSibuk(true, 'Menyiapkan…');
+    panggil('tantang', { kode: s.kode, perangkat: idPerangkat(), token: s.token, tujuan: 'daftar' }).then(function (t) {
+      if (!t.ok) return t;
+      aturSibuk(true, 'Ikuti petunjuk di ponsel untuk memverifikasi…');
+      return navigator.credentials.create({ publicKey: {
+        challenge: bitaDariTeks(t.tantang), rp: { id: location.hostname, name: 'Presensi Pimpinan' },
+        user: { id: bitaDariTeks(s.kode), name: s.kode, displayName: s.kode },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+        attestation: 'none', timeout: 60000
+      } }).then(function (cred) {
+        var r = cred.response;
+        idBaru = keB64url(cred.rawId);
+        aturSibuk(true, 'Menyimpan…');
+        return panggil('daftarPasskey', { kode: s.kode, perangkat: idPerangkat(), token: s.token, tantang: t.tantang, idKredensial: idBaru, clientData: keB64url(r.clientDataJSON), attestationObject: keB64url(r.attestationObject) });
+      }, function (g) { return { ok: false, kode: 'DIBATALKAN', pesan: pesanGalatCepat(g, 'daftar') }; });
+    }).then(function (j) {
+      aturSibuk(false);
+      if (j.kode === 'SESI_TIDAK_SAH') { kembaliKeMasuk('Sesi berakhir. Masuk kembali.'); return; }
+      if (j.ok && idBaru) {
+        simpan(KUNCI_CEPAT, JSON.stringify({ kode: s.kode, id: idBaru }));
+        terapkanInfoCepat(j.masukCepat);
+        pesanKe('pesan-cepat', 'Masuk cepat aktif. Lain kali cukup verifikasi wajah atau sidik jari.', 'sukses');
+        return;
+      }
+      pesanKe('pesan-cepat', j.pesan || 'Masuk cepat tidak dapat diaktifkan.', 'galat');
+    });
+  }
+  function matikanCepat() {
+    var s = bacaSesi();
+    if (sibuk || !s) return;
+    pesanKe('pesan-cepat', '');
+    aturSibuk(true, 'Mematikan masuk cepat…');
+    panggil('hapusPasskey', { kode: s.kode, perangkat: idPerangkat(), token: s.token }).then(function (j) {
+      aturSibuk(false);
+      if (j.kode === 'SESI_TIDAK_SAH') { hapus(KUNCI_CEPAT); kembaliKeMasuk('Sesi berakhir. Masuk kembali.'); return; }
+      if (!j.ok) { pesanKe('pesan-cepat', j.pesan || 'Tidak dapat mematikan masuk cepat.', 'galat'); return; }
+      hapus(KUNCI_CEPAT);
+      terapkanInfoCepat(j.masukCepat);
+      pesanKe('pesan-cepat', 'Masuk cepat dimatikan. Masuk berikutnya memakai kode dan PIN.', 'peringatan');
+    });
+  }
+
   function keluar() {
     hapus(KUNCI_SESI);
+    modeMasuk = 'cepat';
     $('isi-kode').value = ''; $('isi-pin').value = '';
     tutupPratinjau();
     pesanKe('pesan-masuk', '');
@@ -334,6 +471,13 @@
     });
     $('tombol-segarkan').addEventListener('click', function () { pesanKe('pesan-hasil', ''); muatStatus(); });
     $('tombol-keluar').addEventListener('click', keluar);
+    $('tombol-cepat').addEventListener('click', masukCepat);
+    $('tautan-ganti').addEventListener('click', gantiModeMasuk);
+    $('tombol-aktifkan-cepat').addEventListener('click', aktifkanCepat);
+    $('tombol-matikan-cepat').addEventListener('click', matikanCepat);
+    if (cepatDidukung && window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (ok) { cepatDidukung = ok === true; aturModeMasuk(); gambarKartuCepat(); }, function () { /* tetap */ });
+    }
     $('isi-selfie').addEventListener('change', pilihFoto);
     var s = bacaSesi();
     if (s) { bukaUtama(s.kode, { tanggal: '', waktu: '', datang: null, pulang: null, perangkatSah: true }); muatStatus(); } else tampilkan('masuk');

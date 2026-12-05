@@ -20,6 +20,12 @@
   <img class="logo-kpu" src="logo-kpu.png" alt="Logo Komisi Pemilihan Umum" width="88" height="97">
   <p class="nama-instansi">KOMISI PEMILIHAN UMUM<br>KABUPATEN BULELENG</p>
   <h2 id="judul-masuk" class="sembunyi">Masuk</h2>
+  <div id="blok-cepat" hidden>
+    <button id="tombol-cepat" class="tombol utama besar" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M9.5 15a3.5 3.5 0 0 0 5 0"/></svg>
+      <span>Masuk dengan wajah / sidik jari</span>
+    </button>
+  </div>
   <form id="form-masuk" autocomplete="off" novalidate>
     <label for="isi-kode">Kode pimpinan</label>
     <input id="isi-kode" name="kode" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="40" required>
@@ -33,6 +39,7 @@
     </div>
     <button id="tombol-masuk" class="tombol utama besar" type="submit">Masuk</button>
   </form>
+  <button id="tautan-ganti" class="tautan" type="button" hidden>Masuk dengan kode dan PIN</button>
   <p id="pesan-masuk" class="pesan galat" role="alert"></p>
   <p class="catatan">Kode dan PIN diberikan Operator AKD. Bila belum menerimanya atau PIN terlupa, hubungi Operator.</p>
 </section>
@@ -78,6 +85,17 @@
     <p id="pesan-hasil" class="pesan" role="status"></p>
     <p class="catatan">Sebelum dikirim, Anda dapat memeriksa lokasi (GPS) dan foto selfie. Waktu presensi dicatat dari jam server Google, bukan dari ponsel. Lokasi dan foto hanya dapat dilihat Sekretaris dan Auditor.</p>
     <button id="tombol-segarkan" class="tombol kecil" type="button">Muat ulang status</button>
+
+    <div id="kartu-cepat" class="kartu kosong" hidden>
+      <div class="kartu-kepala">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1M15 10v1M9.5 15a3.5 3.5 0 0 0 5 0"/></svg>
+        <strong>Masuk dengan wajah / sidik jari</strong>
+        <span id="lencana-cepat" class="lencana">Belum aktif</span>
+        <button id="tombol-aktifkan-cepat" class="tombol kecil utama" type="button">Aktifkan</button>
+        <button id="tombol-matikan-cepat" class="tombol kecil" type="button" hidden>Matikan</button>
+      </div>
+      <p id="pesan-cepat" class="pesan" role="status"></p>
+    </div>
   </section>
 
   <!-- Layar 3: pratinjau sebelum kirim -->
